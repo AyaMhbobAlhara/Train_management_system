@@ -2,6 +2,8 @@ package Sad.company;
 
 import java.io.*;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
@@ -78,7 +80,7 @@ public class Graph {
                 try {
                     writer.close();
                 } catch (IOException e) {
-                    System.out.println("❌ خطأ أثناء إغلاق الملف: " + e.getMessage());
+                    System.out.println(  e.getMessage());
                 }
             }
         }
@@ -119,10 +121,10 @@ public class Graph {
                         writer.write(branchType + edge.node.name + " (" + edge.distance + " كم)\n");
                     }
                 }
-                System.out.println("✔ الخطوة الثانية تمت بنجاح: تم قراءة الملف وتوليد الرسم بنجاح.");
+                System.out.println("generate the drawing is done! ");
 
             } catch (IOException e) {
-                System.out.println("❌ حدث خطأ أثناء التعامل مع الملفات: " + e.getMessage());
+                System.out.println( e.getMessage());
             } finally {
                 // إغلاق دفق القراءة يدويًا (متوافق مع جافا 6)
                 if (reader != null) {
@@ -171,8 +173,159 @@ public class Graph {
             }
         }
     }
+          // الطلب الرابع
+          // تابع حساب أقصر طريق باستخدام خوارزمية دايجسترا (Dijkstra) - المتطلب 4
+          public String findShortestPath(String startName, String endName) {
+              // 1. التحقق من وجود محطتي البداية والنهاية في الغراف
+              if (!stationMap.containsKey(startName) || !stationMap.containsKey(endName)) {
+                  return "عذراً، محطة البداية أو النهاية غير موجودة في النظام!";
+              }
 
+              // 2. جداول تخزين البيانات للخوارزمية
+              HashMap<String, Long> distances = new HashMap<String, Long>();
+              HashMap<String, String> parentMap = new HashMap<String, String>();
+              ArrayList<String> unvisited = new ArrayList<String>();
 
+              // تهيئة الجداول: المسافات كلها ما لا نهاية، والبداية صفر
+              for (Node node : stationMap.values()) {
+                  distances.put(node.name, Long.MAX_VALUE);
+                  unvisited.add(node.name);
+              }
+              distances.put(startName, 0L);
+
+              // 3. حلقة المعالجة الأساسية للخوارزمية
+              while (!unvisited.isEmpty()) {
+                  // البحث عن العقدة التي تملك أقل مسافة حالياً في القائمة غير المزارة
+                  String currentName = null;
+                  long minDistance = Long.MAX_VALUE;
+
+                  for (int i = 0; i < unvisited.size(); i++) {
+                      String nodeName = unvisited.get(i);
+                      long nodeDist = distances.get(nodeName);
+                      if (nodeDist < minDistance) {
+                          minDistance = nodeDist;
+                          currentName = nodeName;
+                      }
+                  }
+
+                  // إذا كانت أقل مسافة هي ما لا نهاية، فهذا يعني أن بقية المحطات غير متصلة
+                  if (currentName == null || minDistance == Long.MAX_VALUE) {
+                      break;
+                  }
+
+                  // إذا وصلنا إلى محطة الهدف، يمكننا إيقاف البحث فوراً لكفاءة أعلى
+                  if (currentName.equals(endName)) {
+                      break;
+                  }
+
+                  // إخراج المحطة الحالية من قائمة غير المزارة (تعتبر مزارة الآن)
+                  unvisited.remove(currentName);
+                  Node currentNode = stationMap.get(currentName);
+
+                  // التحديث والاسترخاء (Relaxation) لجميع جيران المحطة الحالية
+                  for (int i = 0; i < currentNode.neighbors.size(); i++) {
+                      Edge edge = currentNode.neighbors.get(i);
+                      String neighborName = edge.node.name;
+
+                      // حساب المسافة الجديدة للوصول لهذا الجار
+                      long newDist = distances.get(currentName) + edge.distance;
+
+                      // إذا كان المسار الجديد أقصر، نقوم بتحديث الجداول
+                      if (newDist < distances.get(neighborName)) {
+                          distances.put(neighborName, newDist);
+                          parentMap.put(neighborName, currentName); // تسجيل الأب لتتبع الطريق
+                      }
+                  }
+              }
+
+              // 4. التحقق من النتيجة النهائية وإعادة بناء المسار النصي
+              if (distances.get(endName) == Long.MAX_VALUE) {
+                  return "dont found any path between: " + startName + " , " + endName;
+              }
+
+              // إعادة تتبع الطريق من النهاية إلى البداية باستخدام جدول الآباء
+              ArrayList<String> path = new ArrayList<String>();
+              String current = endName;
+              while (current != null) {
+                  path.add(0, current); // الإضافة في البداية ليعود المسار مرتباً من البداية للنهاية
+                  current = parentMap.get(current);
+              }
+
+              // بناء النص النهائي المخرج للمستخدم والواجهات لاحقاً
+              StringBuilder result = new StringBuilder();
+              result.append("the shortest path is: \n");
+              for (int i = 0; i < path.size(); i++) {
+                  result.append(path.get(i));
+                  if (i < path.size() - 1) {
+                      result.append(" -> ");
+                  }
+              }
+              result.append("the total distance is: \n ").append(distances.get(endName)).append(" km");
+
+              return result.toString();
+          }
+ // الطلب الخامس
+ public boolean hasCycle() {
+
+     HashMap<Node, Boolean> visited = new HashMap<Node, Boolean>();
+     HashMap<Node, Boolean> currentPath = new HashMap<Node, Boolean>();
+
+     for (Node node : getAllNodes()) {
+
+         if (!visited.containsKey(node)) {
+
+             if (dfsCycle(node, visited, currentPath)) {
+                 return true;
+             }
+
+         }
+     }
+
+     return false;
+ }
+    private boolean dfsCycle(Node current, HashMap<Node, Boolean> visited,HashMap<Node, Boolean> currentPath) {
+
+        visited.put(current, true);
+        currentPath.put(current, true);
+
+        for (Edge edge : current.neighbors) {
+
+            Node neighbor = edge.node;
+
+            if (currentPath.containsKey(neighbor)) {
+                return true;
+            }
+
+            if (!visited.containsKey(neighbor)) {
+
+                if (dfsCycle(neighbor, visited, currentPath)) {
+                    return true;
+                }
+            }
+        }
+
+        currentPath.remove(current);
+
+        return false;
+    }
+// الطلببب السادس
+    public ArrayList<Node> getStationsSortedByConnections() {
+        // . أخذ نسخة من كل المحطات الحالية في الشبكة كقائمة
+        ArrayList<Node> sortedList = getAllNodes();
+
+        // 2. استخدام Collections.sort لترتيب القائمة يدوياً بما يتوافق مع جافا 6
+        Collections.sort(sortedList, new Comparator<Node>() {
+            @Override
+            public int compare(Node n1, Node n2) {
+                // الترتيب التنازلي: نطرح عدد مسارات العقدة الثانية من الأولى
+                // لكي تظهر المحطة ذات الاتصالات الأكثر في بداية القائمة
+                return Integer.compare(n2.numOfPath, n1.numOfPath);
+
+            }
+        });
+
+        return sortedList;
+    }
 
 
 

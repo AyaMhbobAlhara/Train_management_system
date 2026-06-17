@@ -2,6 +2,7 @@ package Sad.company;
 
 import java.io.FileWriter;
 import java.io.IOException;
+import java.util.HashMap;
 
 public class Main {
 
@@ -14,6 +15,7 @@ public class Main {
         trainGraph.addStation("Daraa");
         trainGraph.addStation("Tartous");
         trainGraph.addStation("Aleppo");
+        trainGraph.addStation("latakia");
 
         trainGraph.addNeighbors("Damascus", "Homs", 120);
         trainGraph.addNeighbors("Damascus", "Daraa", 90);
@@ -26,7 +28,7 @@ public class Main {
         try {
             writer = new FileWriter("exported_network.txt");
             writer.write(networkText);
-            System.out.println("✔ الخطوة الأولى: تم حفظ نص التصدير في 'exported_network.txt'.");
+            System.out.println("saved in 'exported_network.txt'.");
         } catch (IOException e) {
             System.out.println("خطأ بالخطوة الأولى: " + e.getMessage());
         } finally {
@@ -35,5 +37,11 @@ public class Main {
 
         // --- الخطوة الثانية: قراءة ملف التصدير وتوليد ملف الرسم ---
         trainGraph.readGraphAndSaveDrawing("exported_network.txt", "network_tree_drawing.txt");
+        String shortest = trainGraph.findShortestPath("Damascus", "latakia");
+        System.out.println(shortest);
+        Graph myGraph = new Graph();
+        TrainManagerGUI gui = new TrainManagerGUI(myGraph);
+        gui.setVisible(true);
     }
+
 }
